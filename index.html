@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bangladesh Law Index — বাংলাদেশ আইন সূচি</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f8fafc; color: #14243a; }
+  header { background: #14243a; color: #fff; padding: 24px 16px; }
+  header h1 { margin: 0 0 6px; font-size: 24px; }
+  header p { margin: 0; color: #d8b56b; }
+  main { max-width: 860px; margin: 0 auto; padding: 16px; }
+  input, select { width: 100%; padding: 12px; margin: 6px 0; font-size: 16px;
+    border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; }
+  .law { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+    padding: 12px 14px; margin: 8px 0; }
+  .law a { color: #14243a; font-weight: 600; text-decoration: none; }
+  .law a:hover { text-decoration: underline; }
+  .meta { color: #64748b; font-size: 14px; margin-top: 4px; }
+  .repealed { color: #b91c1c; font-weight: 600; }
+  footer { text-align: center; color: #64748b; padding: 24px 16px; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bangladesh Law Index</h1>
+  <p>বাংলাদেশ আইন সূচি — Know Your Rights. Protect Your Future.</p>
+</header>
+<main>
+  <input id="q" type="search" placeholder="Search law title, year or category…" aria-label="Search laws">
+  <select id="cat" aria-label="Filter by category"><option value="">All categories</option></select>
+  <p id="count" class="meta"></p>
+  <div id="results"></div>
+</main>
+<footer>এটা সাধারণ সচেতনতামূলক তথ্য। নির্দিষ্ট মামলার জন্য আইনজীবীর পরামর্শ নিন।</footer>
+<script>
+let laws = [];
+const q = document.getElementById('q'), cat = document.getElementById('cat');
+const results = document.getElementById('results'), count = document.getElementById('count');
+function render() {
+  const needle = q.value.trim().toLowerCase();
+  const shown = laws.filter(l =>
+    (!cat.value || l.category === cat.value) &&
+    (!needle || (l.title + ' ' + (l.year || '') + ' ' + (l.category || '')).toLowerCase().includes(needle)));
+  count.textContent = shown.length + ' of ' + laws.length + ' laws';
+  results.innerHTML = shown.slice(0, 200).map(l =>
+    '<div class="law"><a href="' + l.official_url + '" target="_blank" rel="noopener">' +
+    l.title.replace(/</g, '&lt;') + '</a><div class="meta">' +
+    [l.act_number, l.year, l.category].filter(Boolean).join(' · ') +
+    (l.status === 'repealed' ? ' · <span class="repealed">Repealed</span>' : '') +
+    '</div></div>').join('');
+}
+fetch('data/laws.json').then(r => r.json()).then(data => {
+  laws = data;
+  [...new Set(laws.map(l => l.category).filter(Boolean))].sort()
+    .forEach(c => cat.insertAdjacentHTML('beforeend', '<option>' + c + '</option>'));
+  render();
+});
+q.addEventListener('input', render);
+cat.addEventListener('change', render);
+</script>
+</body>
+</html>
